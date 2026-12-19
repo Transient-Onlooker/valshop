@@ -12,6 +12,12 @@ from typing import Any, Sequence
 from valshop.assets import AssetError
 from valshop.auth import AuthError, SsidExpiredError, SsidMissingError, register_ssid
 from valshop.config import Config, load_config
+from valshop.pairing import (
+    DEFAULT_LISTEN_BIND,
+    DEFAULT_LISTEN_PORT,
+    DEFAULT_PAIRING_TIMEOUT,
+    run_pairing_listener,
+)
 from valshop.publish import PublishError
 from valshop.storage import sanitize_shop_data, search_history
 from valshop.storefront import StorefrontError, get_shop_data, sync_shop
@@ -108,6 +114,19 @@ def format_history_text(rows: list[dict[str, Any]]) -> str:
 
 
 def _cmd_auth(args: argparse.Namespace, config: Config) -> int:
+    if args.listen:
+        result = run_pairing_listener(
+            config,
+            bind_addr=args.bind,
+            port=args.port,
+            timeout=args.timeout,
+        )
+        if result.success:
+            print(f"인증 성공: {config.ssid_path}에 안전하게 저장되었습니다 (권한 0600).")
+            return 0
+        print(f"오류: {result.reason}", file=sys.stderr)
+        return 1
+
     ssid = args.ssid
     if not ssid:
         if sys.stdin.isatty():
@@ -206,6 +225,28 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_auth = sub.add_parser("auth", help="Riot ssid 쿠키 검증 및 저장 (0600)")
     p_auth.add_argument("--ssid", default=None, help="Riot ssid 쿠키 값 (미지정 시 표준/숨김 입력)")
+    p_auth.add_argument(
+        "--listen",
+        action="store_true",
+        help="Chrome 확장에서 일회용 페어링 코드로 ssid를 수신하는 임시 HTTP 서버 실행",
+    )
+    p_auth.add_argument(
+        "--port",
+        type=int,
+        default=DEFAULT_LISTEN_PORT,
+        help=f"수신 서버 포트 (기본 {DEFAULT_LISTEN_PORT})",
+    )
+    p_auth.add_argument(
+        "--bind",
+        default=DEFAULT_LISTEN_BIND,
+        help=f"수신 서버 바인딩 주소 (기본 {DEFAULT_LISTEN_BIND})",
+    )
+    p_auth.add_argument(
+        "--timeout",
+        type=int,
+        default=DEFAULT_PAIRING_TIMEOUT,
+        help=f"페어링 코드 유효 시간(초, 기본 {DEFAULT_PAIRING_TIMEOUT})",
+    )
     p_auth.set_defaults(func=_cmd_auth)
 
     p_sync = sub.add_parser("sync", help="상점 조회 및 history.db / shop.json 갱신")

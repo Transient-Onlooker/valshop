@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "valshop 페어링 도우미",
+  "version": "0.1.0",
+  "description": "Riot 로그인 후 ssid 쿠키를 로컬 valshop CLI 수신 서버로 안전하게 전달합니다.",
+  "permissions": [
+    "cookies",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://auth.riotgames.com/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "valshop",
+    "default_popup": "popup.html"
+  }
+}

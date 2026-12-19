@@ -32,7 +32,11 @@ pip install -e ".[mcp,dev]"
 ## CLI 사용법
 
 ```bash
-# 1. Riot ssid 쿠키 검증 및 저장 (data/ssid.txt, 권한 0600)
+# 1-A. Chrome 확장으로 자동 페어링 등록 (권장)
+valshop auth --listen
+# 옵션: --port 18423 --bind 0.0.0.0 --timeout 300
+
+# 1-B. 기존 수동 붙여넣기 등록
 valshop auth
 # 또는 비대화형 입력
 valshop auth --ssid "<YOUR_SSID>"
@@ -54,6 +58,28 @@ valshop history --days 7 --json
 # 5. MCP stdio 서버 실행 (pip install -e ".[mcp]" 필요)
 valshop mcp
 ```
+
+### `valshop auth --listen` 바인딩 정책 및 보안 주의
+- 기본 바인딩은 `0.0.0.0:18423`(일회용 페어링 코드, 기본 5분 만료, 1회 등록 요청 처리 후 자동 종료)으로, Raspberry Pi나 홈 서버에서 같은 LAN 또는 Tailscale 내부망의 데스크톱 Chrome 확장이 바로 접속할 수 있도록 설정되어 있습니다.
+- **보안 주의**: **신뢰할 수 있는 LAN 또는 Tailscale 내부망에서만 사용**하고, 방화벽/포트포워딩으로 **공인 인터넷에 절대 노출하지 마세요.** 특정 인터페이스로 제한하려면 `--bind <Tailscale_IP>` 또는 로컬 전용 `--bind 127.0.0.1`을 지정하세요.
+- `ssid` 쿠키는 HTTP 응답, CLI 로그, 확장 UI·콘솔·스토리지에 일절 남기지 않습니다.
+
+## Chrome 확장 (`extension/`) 설치 및 사용법
+
+개발자 도구나 쿠키 복사 없이 라이엇 로그인만으로 `ssid`를 CLI에 전달하는 MV3 확장입니다.
+
+### 설치 (개발자 모드 압축해제 로드)
+1. Chrome 주소창에 `chrome://extensions`를 엽니다.
+2. 우측 상단 **개발자 모드(Developer mode)**를 켭니다.
+3. **압축해제된 확장 프로그램을 로드합니다(Load unpacked)**를 클릭하고 이 저장소의 `extension/` 디렉터리를 선택합니다.
+
+### 사용 순서
+1. 서버(예: Raspberry Pi)에서 `valshop auth --listen`을 실행하고 출력된 **접속 주소**와 **페어링 코드**를 확인합니다.
+2. Chrome에서 `valshop` 확장 아이콘을 열어 **서버 주소**(최초 1회 입력 시 자동 저장)와 **페어링 코드**를 입력합니다.
+3. **라이엇 로그인하고 등록** 버튼을 클릭하고, 해당 서버 주소 권한 요청을 허용합니다.
+   - 브라우저에 이미 유효한 `auth.riotgames.com`의 `ssid` 쿠키가 있으면 즉시 전송됩니다.
+   - 로그인되어 있지 않으면 라이엇 인증 탭이 자동으로 열리며, 로그인 완료 시 백그라운드 서비스 워커가 `ssid` 쿠키 생성을 감지해 자동 전송합니다(팝업이 닫혀 있어도 계속 동작합니다).
+4. 확장 배지(`OK`) 및 팝업 상태 메시지와 CLI의 `인증 성공` 출력을 확인합니다.
 
 ## 정적 PWA (`web/`)
 

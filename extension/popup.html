@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>valshop 페어링</title>
+  <style>
+    :root {
+      --bg: #0f1923;
+      --surface: #16222f;
+      --border: #26384b;
+      --text: #ece8e1;
+      --muted: #9aa7b4;
+      --accent: #ff4655;
+      --accent-hover: #e23b4a;
+      --ok-bg: rgba(22, 163, 74, 0.16);
+      --ok-border: rgba(74, 222, 128, 0.45);
+      --err-bg: rgba(220, 38, 38, 0.16);
+      --err-border: rgba(248, 113, 113, 0.45);
+      --wait-bg: rgba(245, 158, 11, 0.16);
+      --wait-border: rgba(251, 191, 36, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 320px;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    h1 {
+      font-size: 15px;
+      letter-spacing: 0.03em;
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    #pairing-code {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      word-break: keep-all;
+    }
+
+    .status.hidden {
+      display: none;
+    }
+
+    .status.success {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: #bbf7d0;
+    }
+
+    .status.error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: #fecaca;
+    }
+
+    .status.waiting,
+    .status.submitting {
+      background: var(--wait-bg);
+      border-color: var(--wait-border);
+      color: #fde68a;
+    }
+
+    .hint {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="dot" aria-hidden="true"></span>
+    <h1>valshop 로그인 등록</h1>
+  </header>
+
+  <form id="pair-form">
+    <div class="field">
+      <label for="server-url">CLI 수신 서버 주소</label>
+      <input
+        id="server-url"
+        type="url"
+        placeholder="http://100.x.y.z:18423"
+        autocomplete="off"
+        required
+      />
+    </div>
+
+    <div class="field">
+      <label for="pairing-code">페어링 코드</label>
+      <input
+        id="pairing-code"
+        type="text"
+        placeholder="XXXX-XXXX"
+        autocomplete="off"
+        required
+      />
+    </div>
+
+    <button id="submit-btn" type="submit">라이엇 로그인하고 등록</button>
+  </form>
+
+  <div id="status-box" class="status hidden" role="status" aria-live="polite"></div>
+
+  <p class="hint">
+    CLI에서 <code>valshop auth --listen</code>을 실행한 뒤 표시된 주소와 코드를 입력하세요.
+  </p>
+
+  <script src="./popup.js"></script>
+</body>
+</html>
