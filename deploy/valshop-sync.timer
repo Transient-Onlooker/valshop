@@ -1,0 +1,11 @@
+[Unit]
+Description=Run valshop sync shortly after daily UTC shop reset
+
+[Timer]
+# Valorant daily shop resets at 00:00 UTC (09:00 KST)
+OnCalendar=*-*-* 00:05:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

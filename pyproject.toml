@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "valshop"
+version = "0.1.0"
+description = "Valorant personal storefront CLI, static PWA, and stdio MCP wrapper"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "curl_cffi",
+]
+
+[project.optional-dependencies]
+mcp = [
+    "mcp>=2.0.0,<3.0.0",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+valshop = "valshop.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

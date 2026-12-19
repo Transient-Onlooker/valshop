@@ -1,0 +1,3 @@
+# Valorant 일일 상점 리셋(00:00 UTC / 09:00 KST) 직후 동기화 예시
+# crontab -e 로 사용자 환경에 맞게 경로를 수정해 등록하세요.
+5 9 * * * cd /home/YOUR_USER/valshop && set -a && . ./.env && set +a && ./.venv/bin/valshop sync --publish >> ./data/cron.log 2>&1
