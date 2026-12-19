@@ -9,6 +9,7 @@ const RIOT_COOKIE_URL = "https://auth.riotgames.com";
 const PENDING_TTL_MS = 10 * 60 * 1000;
 
 let submissionInFlight = false;
+let resumeInFlight = false;
 
 function normalizePairEndpoint(serverUrl) {
   const parsed = new URL(serverUrl);
@@ -65,6 +66,7 @@ async function submitPairing(serverUrl, code, ssidValue, tabId) {
 
     if (response.ok && payload && payload.ok) {
       const msg = payload.message || "인증 및 등록이 완료되었습니다.";
+      await chrome.storage.local.remove("pairingCodeDraft");
       await setStatus("success", msg);
       await setBadge("OK", "#16a34a");
       if (typeof tabId === "number") {
@@ -117,6 +119,47 @@ async function handleStartPairing(serverUrl, code) {
   return { ok: true, waiting: true };
 }
 
+async function resumePendingPermissionPairing() {
+  if (resumeInFlight) {
+    return { ok: true, resumed: false };
+  }
+  resumeInFlight = true;
+  try {
+    const stored = await chrome.storage.local.get("pendingPermissionPairing");
+    const pending = stored && stored.pendingPermissionPairing;
+    if (!pending || !pending.serverUrl || !pending.code || !pending.origin) {
+      return { ok: true, resumed: false };
+    }
+
+    if (Date.now() - Number(pending.createdAt || 0) > PENDING_TTL_MS) {
+      await chrome.storage.local.remove("pendingPermissionPairing");
+      await setStatus("error", "대기 시간이 만료되었습니다. CLI에서 다시 시작하세요.");
+      await setBadge("!", "#dc2626");
+      return { ok: false, error: "대기 시간이 만료되었습니다." };
+    }
+
+    const granted = await chrome.permissions.contains({
+      origins: [`${pending.origin}/*`],
+    });
+    if (!granted) {
+      return { ok: false, resumed: false };
+    }
+
+    await chrome.storage.local.remove("pendingPermissionPairing");
+    return await handleStartPairing(pending.serverUrl, pending.code);
+  } finally {
+    resumeInFlight = false;
+  }
+}
+
+chrome.permissions.onAdded.addListener(() => {
+  resumePendingPermissionPairing().catch(async (err) => {
+    const msg = err && err.message ? err.message : "권한 허용 후 등록 재개 중 오류가 발생했습니다.";
+    await setStatus("error", msg);
+    await setBadge("!", "#dc2626");
+  });
+});
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message || typeof message !== "object") {
     return false;
@@ -134,9 +177,21 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === "RESUME_PENDING_PERMISSION") {
+    resumePendingPermissionPairing()
+      .then((result) => sendResponse(result))
+      .catch(async (err) => {
+        const msg = err && err.message ? err.message : "권한 허용 후 등록 재개 중 오류가 발생했습니다.";
+        await setStatus("error", msg);
+        await setBadge("!", "#dc2626");
+        sendResponse({ ok: false, error: msg });
+      });
+    return true;
+  }
+
   if (message.type === "CANCEL_PAIRING") {
     chrome.storage.local
-      .remove("pendingPairing")
+      .remove(["pendingPairing", "pendingPermissionPairing"])
       .then(() => setStatus("idle", "대기 중인 등록을 취소했습니다."))
       .then(() => setBadge("", null))
       .then(() => sendResponse({ ok: true }))

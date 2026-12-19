@@ -209,3 +209,26 @@ def test_extension_manifest_has_minimal_permissions():
     assert set(manifest["permissions"]) == {"cookies", "storage"}
     assert manifest["host_permissions"] == ["https://auth.riotgames.com/*"]
     assert "optional_host_permissions" in manifest
+
+
+def test_extension_persists_popup_drafts_and_resumes_after_permission_grant():
+    ext_dir = Path(__file__).resolve().parents[1] / "extension"
+    popup_js = (ext_dir / "popup.js").read_text(encoding="utf-8")
+    bg_js = (ext_dir / "background.js").read_text(encoding="utf-8")
+
+    # popup.js persists drafts on input, saves pendingPermissionPairing before permission request,
+    # clears pairingCodeDraft on success, and never stores/handles ssid
+    assert 'addEventListener("input", saveServerUrlDraft)' in popup_js
+    assert 'addEventListener("input", savePairingCodeDraft)' in popup_js
+    assert '"pairingCodeDraft"' in popup_js
+    assert 'remove("pairingCodeDraft")' in popup_js
+    assert "pendingPermissionPairing" in popup_js
+    assert popup_js.index("pendingPermissionPairing") < popup_js.index("chrome.permissions.request")
+    assert "ssid" not in popup_js.lower()
+
+    # background.js resumes pairing on chrome.permissions.onAdded, clears pairingCodeDraft on success,
+    # and never logs secrets to console
+    assert "chrome.permissions.onAdded.addListener" in bg_js
+    assert "resumePendingPermissionPairing" in bg_js
+    assert 'remove("pairingCodeDraft")' in bg_js
+    assert "console.log" not in bg_js

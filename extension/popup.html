@@ -120,7 +120,8 @@
       word-break: keep-all;
     }
 
-    .status.hidden {
+    .status.hidden,
+    .security-warn.hidden {
       display: none;
     }
 
@@ -141,6 +142,17 @@
       background: var(--wait-bg);
       border-color: var(--wait-border);
       color: #fde68a;
+    }
+
+    .security-warn {
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--wait-bg);
+      border: 1px solid var(--wait-border);
+      color: #fde68a;
+      font-size: 11px;
+      word-break: keep-all;
     }
 
     .hint {
@@ -166,6 +178,10 @@
         autocomplete="off"
         required
       />
+    </div>
+
+    <div id="security-warn" class="security-warn hidden" role="note">
+      공인 주소로 평문 HTTP 전송은 <code>ssid</code>가 노출될 수 있습니다. HTTPS, Tailscale, 또는 SSH 포트 포워딩(<code>ssh -L 18423:127.0.0.1:18423</code>)을 권장합니다.
     </div>
 
     <div class="field">
